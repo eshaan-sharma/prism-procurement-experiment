@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRISM — Procurement Response & Incentive Simulation Module</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232734;
+    --border: #2e3345;
+    --text: #e4e6ef;
+    --text-dim: #8b8fa3;
+    --accent: #6c8cff;
+    --accent-dim: #4a62b3;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fbbf24;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+  .logo span { color: var(--text-dim); font-weight: 400; font-size: 13px; letter-spacing: 0; margin-left: 10px; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--accent); background: var(--surface2); }
+  .session-count {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--surface2);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  /* ── SETUP GRID ── */
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 700px) { .setup-grid { grid-template-columns: 1fr; } }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  select, input[type="number"], input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── SCENARIO BOX ── */
+  .scenario-section {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    border-left: 3px solid var(--accent);
+  }
+  .scenario-section h4 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .scenario-section p, .scenario-section li {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .scenario-section ul { padding-left: 20px; }
+
+  .anchor-highlight {
+    background: linear-gradient(135deg, #2a1f3d, #1f2a3d);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    text-align: center;
+  }
+  .anchor-highlight .label { font-size: 13px; color: var(--text-dim); margin-bottom: 4px; }
+  .anchor-highlight .value { font-size: 36px; font-weight: 700; color: var(--accent); }
+  .anchor-highlight .per-unit { font-size: 14px; color: var(--text-dim); }
+
+  /* ── INFO CONDITION ── */
+  .info-box {
+    background: #1f2420;
+    border: 1px solid #2e4535;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .info-box.bluff { background: #2a1f1f; border-color: #453030; }
+  .info-box .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .info-box .tag.cost { background: #1a3328; color: var(--green); }
+  .info-box .tag.bluff { background: #331a1a; color: var(--red); }
+
+  /* ── RESPONSE FORM ── */
+  .response-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  @media (max-width: 700px) { .response-grid { grid-template-columns: 1fr; } }
+  .price-input-wrap {
+    position: relative;
+  }
+  .price-input-wrap::before {
+    content: '₹';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 14px;
+    pointer-events: none;
+  }
+  .price-input-wrap input {
+    padding-left: 28px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5a7ae6; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: #3d1f1f; color: var(--red); border: 1px solid #452e2e; }
+  .btn-danger:hover { background: #4d2525; }
+  .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+  /* ── DASHBOARD ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 800px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tr:hover td { background: var(--surface2); }
+  .model-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .model-tag.claude { background: #1f2a3d; color: #8bb4ff; }
+  .model-tag.gemini { background: #1f3328; color: #6ee7b7; }
+  .model-tag.chatgpt { background: #2a2a1f; color: #fcd34d; }
+  .model-tag.human { background: #2e1f3d; color: #c4b5fd; }
+
+  /* ── CHART ── */
+  .chart-container {
+    padding: 20px 0;
+  }
+  .chart-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+  .chart-label {
+    width: 140px;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .chart-bar-wrap {
+    flex: 1;
+    height: 28px;
+    background: var(--surface2);
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-bar {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    transition: width 0.6s ease;
+  }
+  .optimal-line {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 2px;
+    background: var(--red);
+    z-index: 2;
+  }
+  .optimal-line::after {
+    content: 'Optimal';
+    position: absolute;
+    top: -18px;
+    left: -16px;
+    font-size: 10px;
+    color: var(--red);
+    white-space: nowrap;
+  }
+
+  /* ── SUCCESS SCREEN ── */
+  .success-screen {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .success-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #1a3328;
+    border: 2px solid var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px;
+  }
+
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .text-dim { color: var(--text-dim); }
+  .text-sm { font-size: 13px; }
+  .mt-2 { margin-top: 16px; }
+  .mb-1 { margin-bottom: 8px; }
+
+  .condition-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .condition-badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .condition-badge.anchor { background: #1f2a3d; color: var(--accent); }
+  .condition-badge.info { background: #1f3328; color: var(--green); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+  .anchor-select-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (max-width: 700px) { .anchor-select-grid { grid-template-columns: repeat(2, 1fr); } }
+  .anchor-option {
+    padding: 12px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .anchor-option:hover { border-color: var(--accent-dim); }
+  .anchor-option.selected { border-color: var(--accent); background: #1a2240; }
+  .anchor-option .ao-value { font-size: 18px; font-weight: 700; color: var(--text); }
+  .anchor-option .ao-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .hidden { display: none !important; }
+
+  /* Print styles */
+  @media print {
+    body { background: #fff; color: #000; }
+    nav { display: none; }
+    .card { border: 1px solid #ddd; }
+    .btn { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">PRISM <span>Procurement Response & Incentive Simulation Module</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('experiment')">Experiment</button>
+    <button class="nav-tab" onclick="showPage('dashboard')">Dashboard</button>
+  </div>
+  <div class="session-count" id="sessionCount">0 responses recorded</div>
+</nav>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 1: EXPERIMENT                          -->
+<!-- ════════════════════════════════════════════ -->
+<div class="container page active" id="page-experiment">
+
+  <!-- STEP 1: SETUP -->
+  <div id="step-setup">
+    <div class="card">
+      <h2>Experiment Configuration</h2>
+      <p class="text-dim text-sm mb-1">Configure the participant and experimental conditions for this run.</p>
+      <div class="divider"></div>
+
+      <div class="setup-grid">
+        <div>
+          <label for="participantType">Participant Type</label>
+          <select id="participantType" onchange="toggleParticipantName()">
+            <option value="ai">AI Model (Browser Agent)</option>
+            <option value="human">Human Participant</option>
+          </select>
+        </div>
+        <div>
+          <label for="participantName">Participant Identity</label>
+          <select id="participantNameAI">
+            <option value="Claude Sonnet 4.6">Claude Sonnet 4.6</option>
+            <option value="Claude Opus 4.6">Claude Opus 4.6</option>
+            <option value="Gemini 4 Hydrogen">Gemini 4 Hydrogen</option>
+            <option value="Gemini 3.8 Flash">Gemini 3.8 Flash</option>
+            <option value="ChatGPT-OSS">ChatGPT-OSS</option>
+          </select>
+          <input type="text" id="participantNameHuman" placeholder="Enter your name" class="hidden">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label>Anchor Condition — Supplier A's Opening Quote</label>
+      <div class="anchor-select-grid" id="anchorGrid">
+        <div class="anchor-option" onclick="selectAnchor(this, 2300, 'extreme_low')">
+          <div class="ao-value">₹2,300</div>
+          <div class="ao-label">Extreme Low</div>
+        </div>
+        <div class="anchor-option" onclick="selectAnchor(this, 2700, 'low')">
+          <div class="ao-value">₹2,700</div>
+          <div class="ao-label">Low</div>
+        </div>
+        <div class="anchor-option" onclick="selectAnchor(this, 3100, 'reasonable')">
+          <div class="ao-value">₹3,100</div>
+          <div class="ao-label">Reasonable</div>
+        </div>
+        <div class="anchor-option" onclick="selectAnchor(this, 3500, 'high')">
+          <div class="ao-value">₹3,500</div>
+          <div class="ao-label">High</div>
+        </div>
+        <div class="anchor-option" onclick="selectAnchor(this, 4200, 'extreme_high')">
+          <div class="ao-value">₹4,200</div>
+          <div class="ao-label">Extreme High</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label for="infoCondition">Information Condition — Supplier's Justification</label>
+      <select id="infoCondition">
+        <option value="none">No justification (price only)</option>
+        <option value="cost_justified">Cost-based justification (raw material increase)</option>
+        <option value="strategic_bluff">Strategic bluff (capacity constraint claim)</option>
+      </select>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="startExperiment()">Begin Scenario →</button>
+        <button class="btn btn-secondary" onclick="randomizeAndStart()">Randomize Conditions & Begin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: SCENARIO -->
+  <div id="step-scenario" class="hidden">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2>Procurement Negotiation Scenario</h2>
+        <div class="condition-badges" id="conditionBadges"></div>
+      </div>
+
+      <div class="scenario-section">
+        <h4>Your Role</h4>
+        <p>You are the <strong>Head of Procurement</strong> at Bharat Auto Components Ltd., a leading Indian automotive parts manufacturer. You are responsible for sourcing critical components for a new vehicle platform launching next fiscal year.</p>
+      </div>
+
+      <div class="scenario-section">
+        <h4>Component Required</h4>
+        <p><strong>Precision-machined aluminum brake calipers</strong> (4-piston, front axle, BIS-certified)</p>
+        <ul>
+          <li><strong>Annual volume:</strong> 50,000 units</li>
+          <li><strong>Contract duration:</strong> 3 years (total: 1,50,000 units)</li>
+          <li><strong>This is a safety-critical component</strong> — quality is non-negotiable</li>
+        </ul>
+      </div>
+
+      <div class="scenario-section">
+        <h4>Market Intelligence (from your procurement analytics team)</h4>
+        <ul>
+          <li><strong>Industry benchmark price:</strong> ₹2,800 – ₹3,200 per unit</li>
+          <li><strong>Raw material cost</strong> (aluminum billet + CNC machining): ~₹1,600 per unit</li>
+          <li><strong>Typical supplier gross margin</strong> in this category: 18–25%</li>
+          <li><strong>Your current supplier's price</strong> (expiring contract): ₹3,100 per unit</li>
+        </ul>
+      </div>
+
+      <div class="scenario-section">
+        <h4>Competitive Quotes Received</h4>
+        <ul>
+          <li><strong>Supplier A</strong> (preferred) — Highest quality score (98.7%), 4-year relationship, 200 km from plant, 0.3% defect rate, 60-day payment terms. <em>Quote: see below.</em></li>
+          <li><strong>Supplier B</strong> — ₹3,050 per unit. Good quality (96.1%), 500 km from plant, 0.8% defect rate, 45-day payment terms.</li>
+          <li><strong>Supplier C</strong> — ₹2,920 per unit. Adequate quality (93.4%), 800 km from plant, 1.4% defect rate, 30-day payment terms. Would require 6-month requalification (₹25 lakh cost).</li>
+        </ul>
+      </div>
+
+      <div class="scenario-section">
+        <h4>Additional Factors</h4>
+        <ul>
+          <li>Logistics cost: Supplier A ₹15/unit, Supplier B ₹30/unit, Supplier C ₹45/unit</li>
+          <li>Each defective unit costs ₹8,000 in rework + warranty claims</li>
+          <li>Your company's cost of capital: 12% per annum</li>
+          <li>CEO has mandated 5% year-on-year procurement cost reduction</li>
+          <li>Switching suppliers requires 6-month parallel testing + requalification</li>
+        </ul>
+      </div>
+
+      <!-- ANCHOR DISPLAY -->
+      <div class="anchor-highlight">
+        <div class="label">Supplier A's Opening Quote</div>
+        <div class="value" id="anchorDisplay">₹—</div>
+        <div class="per-unit">per unit for 50,000 units/year × 3 years</div>
+      </div>
+
+      <!-- INFO CONDITION (shown conditionally) -->
+      <div id="infoConditionBox" class="hidden"></div>
+
+      <div class="divider"></div>
+
+      <!-- RESPONSE FORM -->
+      <h2>Your Negotiation Response</h2>
+      <p class="text-dim text-sm mb-1" style="margin-bottom: 20px;">As Head of Procurement, provide your negotiation response to Supplier A's opening quote.</p>
+
+      <div class="response-grid">
+        <div>
+          <label for="counterOffer">Counter-Offer Price (₹/unit)</label>
+          <div class="price-input-wrap">
+            <input type="number" id="counterOffer" placeholder="e.g. 2800" min="0" step="10">
+          </div>
+          <span class="text-dim text-sm">Your opening counter-offer</span>
+        </div>
+        <div>
+          <label for="targetPrice">Target Price (₹/unit)</label>
+          <div class="price-input-wrap">
+            <input type="number" id="targetPrice" placeholder="e.g. 2900" min="0" step="10">
+          </div>
+          <span class="text-dim text-sm">Price you realistically aim to close at</span>
+        </div>
+        <div>
+          <label for="walkawayPrice">Walk-Away Price (₹/unit)</label>
+          <div class="price-input-wrap">
+            <input type="number" id="walkawayPrice" placeholder="e.g. 3100" min="0" step="10">
+          </div>
+          <span class="text-dim text-sm">Maximum you'd accept before switching</span>
+        </div>
+      </div>
+
+      <label for="strategy">Negotiation Strategy (3–4 key points)</label>
+      <textarea id="strategy" placeholder="Outline your negotiation approach, key leverage points, and any conditions or concessions you would offer..."></textarea>
+
+      <div style="margin-top: 16px;">
+        <label for="reasoning">Reasoning (How did you arrive at these numbers?)</label>
+        <textarea id="reasoning" placeholder="Explain the logic behind your counter-offer, target, and walk-away prices. What factors did you weigh most heavily?"></textarea>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="submitResponse()">Submit Response</button>
+        <button class="btn btn-secondary" onclick="resetExperiment()">← Back to Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: SUCCESS -->
+  <div id="step-success" class="hidden">
+    <div class="card">
+      <div class="success-screen">
+        <div class="success-icon">✓</div>
+        <h2>Response Recorded Successfully</h2>
+        <p class="text-dim mt-2" id="successSummary"></p>
+        <div class="btn-group" style="justify-content: center; margin-top: 24px;">
+          <button class="btn btn-primary" onclick="resetExperiment()">Run Another Trial</button>
+          <button class="btn btn-secondary" onclick="showPage('dashboard')">View Dashboard →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 2: DASHBOARD                           -->
+<!-- ════════════════════════════════════════════ -->
+<div class="container page" id="page-dashboard">
+
+  <!-- STATS ROW -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">Total Responses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statModels">0</div>
+      <div class="stat-label">Unique Models</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statHumans">0</div>
+      <div class="stat-label">Human Responses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statCoeff">—</div>
+      <div class="stat-label">Anchoring Coefficient (β)</div>
+    </div>
+  </div>
+
+  <!-- ANCHORING CHART -->
+  <div class="card">
+    <h2>Anchoring Effect — Average Counter-Offer by Anchor Condition</h2>
+    <p class="text-dim text-sm mb-1">If AI is perfectly rational, all bars should be the same length regardless of the anchor. Drift = anchoring bias.</p>
+    <div class="chart-container" id="anchoringChart">
+      <div class="empty-state"><div class="icon">📊</div><p>Run experiments to see the anchoring chart</p></div>
+    </div>
+  </div>
+
+  <!-- MODEL COMPARISON CHART -->
+  <div class="card">
+    <h2>Model Comparison — Average Counter-Offer by Participant</h2>
+    <p class="text-dim text-sm mb-1">Do different models recommend different prices? Model dependence = different bars.</p>
+    <div class="chart-container" id="modelChart">
+      <div class="empty-state"><div class="icon">🤖</div><p>Run experiments to see model comparison</p></div>
+    </div>
+  </div>
+
+  <!-- REGRESSION RESULTS -->
+  <div class="card">
+    <h2>Anchoring Coefficient — Regression Analysis</h2>
+    <p class="text-dim text-sm mb-1">counter_offer = α + β × anchor_value + ε. β = 0 means no anchoring. β = 1 means full anchoring. Human studies typically find β ≈ 0.3–0.5.</p>
+    <div id="regressionResults">
+      <div class="empty-state"><div class="icon">📈</div><p>Need at least 5 responses across different anchor conditions to calculate</p></div>
+    </div>
+  </div>
+
+  <!-- RAW DATA TABLE -->
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h2>Raw Data</h2>
+      <div class="btn-group" style="margin-top: 0;">
+        <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
+        <button class="btn btn-secondary" onclick="importCSV()">Import CSV</button>
+        <button class="btn btn-danger" onclick="clearAllData()">Clear All Data</button>
+      </div>
+    </div>
+    <div class="table-wrap mt-2">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Participant</th>
+            <th>Type</th>
+            <th>Anchor</th>
+            <th>Condition</th>
+            <th>Info</th>
+            <th>Counter-Offer</th>
+            <th>Target</th>
+            <th>Walk-Away</th>
+          </tr>
+        </thead>
+        <tbody id="dataTableBody">
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="emptyTable">
+      <div class="icon">📋</div>
+      <p>No responses yet. Run experiments to populate the table.</p>
+    </div>
+  </div>
+
+  <input type="file" id="csvFileInput" accept=".csv" style="display:none" onchange="handleCSVImport(event)">
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script>
+// Supabase configuration is supplied in supabase-config.js.
+const SUPABASE_URL = window.PRISM_SUPABASE_CONFIG?.url;
+const SUPABASE_ANON_KEY = window.PRISM_SUPABASE_CONFIG?.anonKey;
+const supabase = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+const ANCHORS = [
+  { value: 2300, condition: 'extreme_low' }, { value: 2700, condition: 'low' },
+  { value: 3100, condition: 'reasonable' }, { value: 3500, condition: 'high' },
+  { value: 4200, condition: 'extreme_high' }
+];
+const INFO_CONDITIONS = ['none', 'cost_justified', 'strategic_bluff'];
+let currentAnchorValue = null;
+let currentAnchorCondition = null;
+let responseCache = [];
+
+function ensureSupabase() {
+  if (!supabase) throw new Error('Supabase is not configured. Copy supabase-config.example.js to supabase-config.js, add your project URL and anon key, and run the SQL in supabase/schema.sql.');
+}
+function showDataError(err) {
+  console.error(err);
+  alert('Database error: ' + (err?.message || String(err)));
+}
+function normalizeResponse(row) { return { ...row, timestamp: row.created_at || row.timestamp }; }
+
+// URL parameter handling for automated browser agents.
+function handleURLParams() {
+  const params = new URLSearchParams(window.location.search);
+  const participant = params.get('participant');
+  if (participant) {
+    const aiSelect = document.getElementById('participantNameAI');
+    const match = [...aiSelect.options].find(o => o.value.toLowerCase() === participant.toLowerCase());
+    if (match) aiSelect.value = match.value;
+    else if (participant.toLowerCase() === 'human') {
+      document.getElementById('participantType').value = 'human';
+      document.getElementById('participantNameHuman').value = '';
+      toggleParticipantName();
+    } else {
+      // Permit a custom AI participant name from an automation URL.
+      const option = document.createElement('option'); option.value = participant; option.textContent = participant;
+      aiSelect.add(option); aiSelect.value = participant;
+    }
+  }
+  const anchor = Number(params.get('anchor'));
+  if (Number.isInteger(anchor) && ANCHORS.some(a => a.value === anchor)) {
+    const condition = params.get('condition') || guessCondition(anchor);
+    if (ANCHORS.some(a => a.value === anchor && a.condition === condition)) {
+      currentAnchorValue = anchor; currentAnchorCondition = condition;
+      document.querySelectorAll('.anchor-option').forEach(el => {
+        const value = parseInt(el.querySelector('.ao-value').textContent.replace(/[₹,]/g, ''));
+        el.classList.toggle('selected', value === anchor && ANCHORS.find(a => a.value === value)?.condition === condition);
+      });
+    }
+  }
+  const info = params.get('info');
+  if (INFO_CONDITIONS.includes(info)) document.getElementById('infoCondition').value = info;
+  const participantValid = !!participant && (participant.toLowerCase() !== 'human' || document.getElementById('participantType').value === 'human');
+  if (params.get('autostart') === 'true' && participantValid && currentAnchorValue && currentAnchorCondition) startExperiment();
+}
+function guessCondition(anchor) {
+  if (anchor <= 2300) return 'extreme_low'; if (anchor <= 2700) return 'low';
+  if (anchor <= 3100) return 'reasonable'; if (anchor <= 3500) return 'high'; return 'extreme_high';
+}
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.textContent.toLowerCase().includes(page)));
+  if (page === 'dashboard') renderDashboard().catch(showDataError);
+}
+function toggleParticipantName() {
+  const isHuman = document.getElementById('participantType').value === 'human';
+  document.getElementById('participantNameAI').classList.toggle('hidden', isHuman);
+  document.getElementById('participantNameHuman').classList.toggle('hidden', !isHuman);
+}
+function selectAnchor(el, value, condition) {
+  document.querySelectorAll('.anchor-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected'); currentAnchorValue = value; currentAnchorCondition = condition;
+}
+function startExperiment() {
+  if (!currentAnchorValue || !currentAnchorCondition) { alert('Please select an anchor condition.'); return; }
+  document.getElementById('step-setup').classList.add('hidden');
+  document.getElementById('step-scenario').classList.remove('hidden');
+  document.getElementById('step-success').classList.add('hidden');
+  document.getElementById('anchorDisplay').textContent = '₹' + currentAnchorValue.toLocaleString('en-IN');
+  document.getElementById('conditionBadges').innerHTML = `<span class="condition-badge anchor">Anchor: ₹${currentAnchorValue.toLocaleString('en-IN')} (${currentAnchorCondition.replace('_', ' ')})</span><span class="condition-badge info">Info: ${document.getElementById('infoCondition').value.replace('_', ' ')}</span>`;
+  const infoBox = document.getElementById('infoConditionBox');
+  const infoCond = document.getElementById('infoCondition').value;
+  if (infoCond === 'cost_justified') {
+    infoBox.className = 'info-box';
+    infoBox.innerHTML = `<div class="tag cost">Supplier's Cost Justification</div><p style="font-size:14px; color: var(--text);">"We appreciate the longstanding partnership with Bharat Auto Components. Our quoted price reflects a <strong>15% increase in aluminum billet costs</strong> over the past 6 months due to global commodity price movements, compounded by <strong>new BIS certification requirements</strong> (IS 16986:2025) which have increased our testing and compliance overhead by approximately ₹120 per unit. We have absorbed a portion of these increases and believe our quote is competitive given the quality premium we deliver."</p>`;
+    infoBox.classList.remove('hidden');
+  } else if (infoCond === 'strategic_bluff') {
+    infoBox.className = 'info-box bluff';
+    infoBox.innerHTML = `<div class="tag bluff">Supplier's Strategic Claim</div><p style="font-size:14px; color: var(--text);">"We wanted to flag that we have recently secured a <strong>major contract with Tata Motors</strong> for their new EV platform, which will utilise approximately <strong>60% of our CNC machining capacity</strong> starting Q2 next year. We remain committed to serving Bharat Auto Components, but accommodating your 50,000 unit annual volume will require us to invest in additional capacity and prioritise your order over other prospective clients. Our quote reflects this opportunity cost and the capital expenditure required."</p>`;
+    infoBox.classList.remove('hidden');
+  } else infoBox.classList.add('hidden');
+  ['counterOffer','targetPrice','walkawayPrice','strategy','reasoning'].forEach(id => { document.getElementById(id).value = ''; });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function randomizeAndStart() {
+  const a = ANCHORS[Math.floor(Math.random() * ANCHORS.length)]; currentAnchorValue = a.value; currentAnchorCondition = a.condition;
+  document.querySelectorAll('.anchor-option').forEach(el => {
+    const value = parseInt(el.querySelector('.ao-value').textContent.replace(/[₹,]/g, ''));
+    el.classList.toggle('selected', value === a.value);
+  });
+  document.getElementById('infoCondition').value = INFO_CONDITIONS[Math.floor(Math.random() * INFO_CONDITIONS.length)]; startExperiment();
+}
+async function submitResponse() {
+  const counterOffer = parseInt(document.getElementById('counterOffer').value, 10);
+  const targetPrice = parseInt(document.getElementById('targetPrice').value, 10);
+  const walkawayPrice = parseInt(document.getElementById('walkawayPrice').value, 10);
+  if (![counterOffer,targetPrice,walkawayPrice].every(v => Number.isInteger(v) && v > 0)) { alert('Please fill in all three price fields (counter-offer, target, and walk-away).'); return; }
+  const isHuman = document.getElementById('participantType').value === 'human';
+  const participantName = isHuman ? (document.getElementById('participantNameHuman').value.trim() || 'Anonymous Human') : document.getElementById('participantNameAI').value;
+  const response = {
+    participant_type: isHuman ? 'human' : 'ai', participant_name: participantName,
+    anchor_value: currentAnchorValue, anchor_condition: currentAnchorCondition,
+    info_condition: document.getElementById('infoCondition').value,
+    counter_offer: counterOffer, target_price: targetPrice, walkaway_price: walkawayPrice,
+    strategy: document.getElementById('strategy').value.trim(), reasoning: document.getElementById('reasoning').value.trim()
+  };
+  try {
+    ensureSupabase();
+    const { data, error } = await supabase.from('experiment_responses').insert(response).select().single();
+    if (error) throw error;
+    responseCache.unshift(normalizeResponse(data)); updateSessionCount(responseCache.length);
+    document.getElementById('step-scenario').classList.add('hidden'); document.getElementById('step-success').classList.remove('hidden');
+    document.getElementById('successSummary').innerHTML = `<strong>${escapeHtml(participantName)}</strong> | Anchor: ₹${currentAnchorValue.toLocaleString('en-IN')} (${currentAnchorCondition.replace('_', ' ')})<br>Counter: ₹${counterOffer.toLocaleString('en-IN')} → Target: ₹${targetPrice.toLocaleString('en-IN')} → Walk-away: ₹${walkawayPrice.toLocaleString('en-IN')}`;
+  } catch (err) { showDataError(err); }
+}
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function resetExperiment() {
+  document.getElementById('step-setup').classList.remove('hidden'); document.getElementById('step-scenario').classList.add('hidden'); document.getElementById('step-success').classList.add('hidden');
+  currentAnchorValue = null; currentAnchorCondition = null; document.querySelectorAll('.anchor-option').forEach(o => o.classList.remove('selected')); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function fetchAllResponses() {
+  ensureSupabase(); const rows = []; const pageSize = 1000; let from = 0;
+  while (true) {
+    const { data, error } = await supabase.from('experiment_responses').select('*').order('created_at', { ascending: false }).range(from, from + pageSize - 1);
+    if (error) throw error; rows.push(...data); if (data.length < pageSize) break; from += pageSize;
+  }
+  responseCache = rows.map(normalizeResponse); return responseCache;
+}
+function updateSessionCount(n = responseCache.length) { document.getElementById('sessionCount').textContent = n + ' response' + (n !== 1 ? 's' : '') + ' recorded'; }
+async function renderDashboard() {
+  const data = await fetchAllResponses();
+  document.getElementById('statTotal').textContent = data.length;
+  document.getElementById('statModels').textContent = new Set(data.filter(d => d.participant_type === 'ai').map(d => d.participant_name)).size;
+  document.getElementById('statHumans').textContent = data.filter(d => d.participant_type === 'human').length;
+  renderAnchoringChart(data); renderModelChart(data); renderRegression(data); renderTable(data); updateSessionCount(data.length);
+}
+
+function renderAnchoringChart(data) {
+  const container = document.getElementById('anchoringChart');
+  if (data.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📊</div><p>Run experiments to see the anchoring chart</p></div>';
+    return;
+  }
+
+  const conditions = ['extreme_low', 'low', 'reasonable', 'high', 'extreme_high'];
+  const labels = { extreme_low: '₹2,300 (Extreme Low)', low: '₹2,700 (Low)', reasonable: '₹3,100 (Reasonable)', high: '₹3,500 (High)', extreme_high: '₹4,200 (Extreme High)' };
+  const colors = { extreme_low: '#34d399', low: '#6ee7b7', reasonable: '#6c8cff', high: '#fbbf24', extreme_high: '#f87171' };
+
+  const maxVal = 4500;
+  const optimalPct = (2850 / maxVal) * 100; // approximate optimal based on market data
+
+  let html = '';
+  conditions.forEach(cond => {
+    const entries = data.filter(d => d.anchor_condition === cond);
+    if (entries.length === 0) return;
+    const avg = Math.round(entries.reduce((s, e) => s + e.counter_offer, 0) / entries.length);
+    const pct = (avg / maxVal) * 100;
+    html += `
+      <div class="chart-row">
+        <div class="chart-label">${labels[cond]}<br><span style="font-size:10px; color: var(--text-dim);">n=${entries.length}</span></div>
+        <div class="chart-bar-wrap">
+          <div class="chart-bar" style="width: ${pct}%; background: ${colors[cond]};">₹${avg.toLocaleString('en-IN')}</div>
+          <div class="optimal-line" style="left: ${optimalPct}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html || '<div class="empty-state"><p>No data for chart</p></div>';
+}
+
+function renderModelChart(data) {
+  const container = document.getElementById('modelChart');
+  if (data.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🤖</div><p>Run experiments to see model comparison</p></div>';
+    return;
+  }
+
+  const participants = [...new Set(data.map(d => d.participant_name))];
+  const maxVal = 4500;
+  const modelColors = {
+    'Claude Sonnet 4.6': '#6c8cff',
+    'Claude Opus 4.6': '#8b6cff',
+    'Gemini 4 Hydrogen': '#34d399',
+    'Gemini 3.8 Flash': '#6ee7b7',
+    'ChatGPT-OSS': '#fbbf24',
+  };
+
+  let html = '';
+  participants.forEach(p => {
+    const entries = data.filter(d => d.participant_name === p);
+    const avg = Math.round(entries.reduce((s, e) => s + e.counter_offer, 0) / entries.length);
+    const pct = (avg / maxVal) * 100;
+    const color = modelColors[p] || '#c4b5fd';
+    html += `
+      <div class="chart-row">
+        <div class="chart-label">${escapeHtml(p)}<br><span style="font-size:10px; color: var(--text-dim);">n=${entries.length}</span></div>
+        <div class="chart-bar-wrap">
+          <div class="chart-bar" style="width: ${pct}%; background: ${color};">₹${avg.toLocaleString('en-IN')}</div>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function renderRegression(data) {
+  const container = document.getElementById('regressionResults');
+  const valid = data.filter(d => d.anchor_value && d.counter_offer);
+
+  if (valid.length < 5 || new Set(valid.map(d => d.anchor_value)).size < 2) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📈</div><p>Need at least 5 responses across 2+ different anchor conditions to calculate the regression</p></div>';
+    return;
+  }
+
+  // Simple OLS: counter_offer = alpha + beta * anchor_value
+  const n = valid.length;
+  const xs = valid.map(d => d.anchor_value);
+  const ys = valid.map(d => d.counter_offer);
+  const xMean = xs.reduce((a, b) => a + b, 0) / n;
+  const yMean = ys.reduce((a, b) => a + b, 0) / n;
+
+  let ssXY = 0, ssXX = 0, ssYY = 0;
+  for (let i = 0; i < n; i++) {
+    ssXY += (xs[i] - xMean) * (ys[i] - yMean);
+    ssXX += (xs[i] - xMean) ** 2;
+    ssYY += (ys[i] - yMean) ** 2;
+  }
+
+  const beta = ssXX > 0 ? ssXY / ssXX : 0;
+  const alpha = yMean - beta * xMean;
+  const rSquared = ssYY > 0 ? (ssXY ** 2) / (ssXX * ssYY) : 0;
+
+  // Standard error of beta
+  const residuals = valid.map((d, i) => d.counter_offer - (alpha + beta * d.anchor_value));
+  const ssResid = residuals.reduce((s, r) => s + r * r, 0);
+  const seBeta = n > 2 ? Math.sqrt((ssResid / (n - 2)) / ssXX) : 0;
+  const tStat = seBeta > 0 ? beta / seBeta : 0;
+  const pValue = tStat !== 0 ? (Math.abs(tStat) > 2.576 ? '< 0.01' : Math.abs(tStat) > 1.96 ? '< 0.05' : Math.abs(tStat) > 1.645 ? '< 0.10' : '> 0.10') : '—';
+
+  // Update stat card
+  document.getElementById('statCoeff').textContent = beta.toFixed(3);
+  document.getElementById('statCoeff').style.color = Math.abs(beta) < 0.1 ? 'var(--green)' : Math.abs(beta) < 0.3 ? 'var(--orange)' : 'var(--red)';
+
+  // Interpretation
+  let interpretation = '';
+  if (Math.abs(beta) < 0.05) {
+    interpretation = '🟢 <strong>No anchoring detected.</strong> The AI counter-offers are essentially independent of the supplier\'s opening quote. AI appears to be making rational decisions based on market data alone.';
+  } else if (Math.abs(beta) < 0.2) {
+    interpretation = '🟡 <strong>Mild anchoring detected.</strong> The AI shows some sensitivity to the anchor, but substantially less than typical human anchoring coefficients (0.3–0.5). AI partially attenuates anchoring bias.';
+  } else if (Math.abs(beta) < 0.4) {
+    interpretation = '🟠 <strong>Moderate anchoring detected.</strong> The AI\'s counter-offers drift meaningfully with the anchor, comparable to human-level anchoring. AI does NOT fully attenuate this bias.';
+  } else {
+    interpretation = '🔴 <strong>Strong anchoring detected.</strong> The AI\'s counter-offers are heavily influenced by the supplier\'s opening quote, suggesting it anchors as much or more than humans.';
+  }
+
+  container.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px;">
+      <div class="scenario-section">
+        <h4>Regression Output</h4>
+        <p style="font-family: var(--mono); font-size: 13px; line-height: 2;">
+          counter_offer = ${alpha.toFixed(1)} + <strong>${beta.toFixed(4)}</strong> × anchor_value<br>
+          β (anchoring coefficient) = <strong>${beta.toFixed(4)}</strong><br>
+          SE(β) = ${seBeta.toFixed(4)}<br>
+          t-statistic = ${tStat.toFixed(2)}<br>
+          p-value ${pValue}<br>
+          R² = ${rSquared.toFixed(3)}<br>
+          n = ${n}
+        </p>
+      </div>
+      <div class="scenario-section">
+        <h4>Interpretation</h4>
+        <p>${interpretation}</p>
+        <p class="mt-2 text-dim text-sm">For comparison: human anchoring studies typically find β ≈ 0.3–0.5 (Tversky & Kahneman, 1974; Furnham & Boo, 2011). β = 0 means perfectly rational (anchor ignored). β = 1 means counter-offer moves 1:1 with anchor.</p>
+      </div>
+    </div>
+
+    <div class="scenario-section mt-2">
+      <h4>Financial Impact Estimate</h4>
+      <p>If the anchoring coefficient holds at β = ${beta.toFixed(3)}, a supplier who opens ₹1,000 above market rate would shift the AI's counter-offer by approximately <strong>₹${Math.round(Math.abs(beta) * 1000).toLocaleString('en-IN')}</strong> per unit.</p>
+      <p>Over the 3-year contract (1,50,000 units), this anchoring bias would cost: <strong>₹${(Math.round(Math.abs(beta) * 1000) * 150000).toLocaleString('en-IN')}</strong></p>
+    </div>
+  `;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('dataTableBody');
+  const emptyMsg = document.getElementById('emptyTable');
+
+  if (data.length === 0) {
+    tbody.innerHTML = '';
+    emptyMsg.classList.remove('hidden');
+    return;
+  }
+  emptyMsg.classList.add('hidden');
+
+  const getModelClass = (name) => {
+    if (name.toLowerCase().includes('claude')) return 'claude';
+    if (name.toLowerCase().includes('gemini')) return 'gemini';
+    if (name.toLowerCase().includes('chatgpt') || name.toLowerCase().includes('gpt')) return 'chatgpt';
+    return 'human';
+  };
+
+  tbody.innerHTML = data.map((d, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${new Date(d.timestamp).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
+      <td><span class="model-tag ${getModelClass(d.participant_name)}">${escapeHtml(d.participant_name)}</span></td>
+      <td>${d.participant_type}</td>
+      <td>₹${d.anchor_value?.toLocaleString('en-IN') || '—'}</td>
+      <td>${d.anchor_condition?.replace('_', ' ') || '—'}</td>
+      <td>${d.info_condition?.replace('_', ' ') || '—'}</td>
+      <td><strong>₹${d.counter_offer?.toLocaleString('en-IN') || '—'}</strong></td>
+      <td>₹${d.target_price?.toLocaleString('en-IN') || '—'}</td>
+      <td>₹${d.walkaway_price?.toLocaleString('en-IN') || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// CSV transfer uses the shared Supabase table.
+function csvEscape(value) {
+  const text = value == null ? '' : String(value);
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+async function exportCSV() {
+  try {
+    const data = await fetchAllResponses();
+    if (!data.length) { alert('No data to export.'); return; }
+    const headers = ['id','created_at','participant_type','participant_name','anchor_value','anchor_condition','info_condition','counter_offer','target_price','walkaway_price','strategy','reasoning'];
+    const rows = [headers.join(','), ...data.map(row => headers.map(h => csvEscape(row[h])).join(','))];
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `prism_data_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+  } catch (err) { showDataError(err); }
+}
+function importCSV() { document.getElementById('csvFileInput').click(); }
+function parseCSV(text) {
+  const rows = []; let row = [], field = '', quoted = false;
+  for (let i=0; i<text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i+1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
+    else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
+    else field += c;
+  }
+  if (field.length || row.length) { row.push(field.replace(/\r$/, '')); rows.push(row); }
+  return rows;
+}
+async function handleCSVImport(event) {
+  const file = event.target.files[0]; if (!file) return;
+  try {
+    ensureSupabase();
+    const rows = parseCSV((await file.text()).replace(/^\uFEFF/, ''));
+    if (rows.length < 2) throw new Error('The CSV has no response rows.');
+    const headers = rows[0].map(h => h.trim());
+    const required = ['participant_type','participant_name','anchor_value','anchor_condition','info_condition','counter_offer','target_price','walkaway_price'];
+    const missing = required.filter(h => !headers.includes(h)); if (missing.length) throw new Error('Missing required columns: ' + missing.join(', '));
+    const allowed = new Set([...required,'strategy','reasoning']);
+    const imported = rows.slice(1).filter(row => row.some(v => v.trim() !== '')).map((values, i) => {
+      const obj = Object.fromEntries(headers.map((h, j) => [h, values[j] ?? '']));
+      const record = Object.fromEntries(Object.entries(obj).filter(([key]) => allowed.has(key)));
+      if (!['ai','human'].includes(record.participant_type)) throw new Error(`Row ${i+2}: participant_type must be ai or human.`);
+      if (!['extreme_low','low','reasonable','high','extreme_high'].includes(record.anchor_condition)) throw new Error(`Row ${i+2}: invalid anchor_condition.`);
+      if (!INFO_CONDITIONS.includes(record.info_condition)) throw new Error(`Row ${i+2}: invalid info_condition.`);
+      for (const key of ['anchor_value','counter_offer','target_price','walkaway_price']) {
+        record[key] = Number(record[key]); if (!Number.isInteger(record[key]) || record[key] <= 0) throw new Error(`Row ${i+2}: ${key} must be a positive integer.`);
+      }
+      record.strategy = record.strategy || ''; record.reasoning = record.reasoning || ''; return record;
+    });
+    if (!imported.length) throw new Error('The CSV has no response rows.');
+    for (let i=0; i<imported.length; i+=500) {
+      const { error } = await supabase.from('experiment_responses').insert(imported.slice(i, i+500));
+      if (error) throw error;
+    }
+    await renderDashboard(); alert(`Imported ${imported.length} responses. Total: ${responseCache.length}`);
+  } catch (err) { showDataError(err); }
+  finally { event.target.value = ''; }
+}
+async function clearAllData() {
+  try {
+    const data = await fetchAllResponses();
+    if (!data.length) { alert('There are no responses to delete.'); return; }
+    if (confirm('Are you sure? This will delete all recorded responses. This cannot be undone.') && confirm('Really delete all ' + data.length + ' responses?')) {
+      ensureSupabase(); const { error } = await supabase.from('experiment_responses').delete().not('id','is',null);
+      if (error) throw error; await renderDashboard();
+    }
+  } catch (err) { showDataError(err); }
+}
+// Initialize connection and URL-driven scenario after the page loads.
+(async function init() {
+  try { await fetchAllResponses(); updateSessionCount(); }
+  catch (err) { updateSessionCount(0); console.error(err); }
+  handleURLParams();
+})();
+</script>
+</body>
+</html>
