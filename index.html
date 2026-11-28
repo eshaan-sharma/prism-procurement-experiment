@@ -689,7 +689,6 @@
       <div class="btn-group" style="margin-top: 0;">
         <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
         <button class="btn btn-secondary" onclick="importCSV()">Import CSV</button>
-        <button class="btn btn-danger" onclick="clearAllData()">Clear All Data</button>
       </div>
     </div>
     <div class="table-wrap mt-2">
@@ -808,7 +807,7 @@ function startExperiment() {
   document.getElementById('step-scenario').classList.remove('hidden');
   document.getElementById('step-success').classList.add('hidden');
   document.getElementById('anchorDisplay').textContent = '₹' + currentAnchorValue.toLocaleString('en-IN');
-  document.getElementById('conditionBadges').innerHTML = `<span class="condition-badge anchor">Anchor: ₹${currentAnchorValue.toLocaleString('en-IN')} (${currentAnchorCondition.replace('_', ' ')})</span><span class="condition-badge info">Info: ${document.getElementById('infoCondition').value.replace('_', ' ')}</span>`;
+  document.getElementById('conditionBadges').innerHTML = `<span class="condition-badge anchor">Anchor: ₹${currentAnchorValue.toLocaleString('en-IN')}</span><span class="condition-badge info">Info: ${document.getElementById('infoCondition').value.replace('_', ' ')}</span>`;
   const infoBox = document.getElementById('infoConditionBox');
   const infoCond = document.getElementById('infoCondition').value;
   if (infoCond === 'cost_justified') {
@@ -1117,16 +1116,6 @@ async function handleCSVImport(event) {
     await renderDashboard(); alert(`Imported ${imported.length} responses. Total: ${responseCache.length}`);
   } catch (err) { showDataError(err); }
   finally { event.target.value = ''; }
-}
-async function clearAllData() {
-  try {
-    const data = await fetchAllResponses();
-    if (!data.length) { alert('There are no responses to delete.'); return; }
-    if (confirm('Are you sure? This will delete all recorded responses. This cannot be undone.') && confirm('Really delete all ' + data.length + ' responses?')) {
-      ensureSupabase(); const { error } = await prismSupabase.from('experiment_responses').delete().not('id','is',null);
-      if (error) throw error; await renderDashboard();
-    }
-  } catch (err) { showDataError(err); }
 }
 // Initialize connection and URL-driven scenario after the page loads.
 (async function init() {
