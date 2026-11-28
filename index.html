@@ -727,7 +727,7 @@
 // Supabase configuration is supplied in supabase-config.js.
 const SUPABASE_URL = window.PRISM_SUPABASE_CONFIG?.url;
 const SUPABASE_ANON_KEY = window.PRISM_SUPABASE_CONFIG?.anonKey;
-const supabase = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
+const prismSupabase = window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 const ANCHORS = [
@@ -741,7 +741,7 @@ let currentAnchorCondition = null;
 let responseCache = [];
 
 function ensureSupabase() {
-  if (!supabase) throw new Error('Supabase is not configured. Copy supabase-config.example.js to supabase-config.js, add your project URL and anon key, and run the SQL in supabase/schema.sql.');
+  if (!prismSupabase) throw new Error('Supabase is not configured. Copy supabase-config.example.js to supabase-config.js, add your project URL and anon key, and run the SQL in supabase/schema.sql.');
 }
 function showDataError(err) {
   console.error(err);
@@ -847,7 +847,7 @@ async function submitResponse() {
   };
   try {
     ensureSupabase();
-    const { data, error } = await supabase.from('experiment_responses').insert(response).select().single();
+    const { data, error } = await prismSupabase.from('experiment_responses').insert(response).select().single();
     if (error) throw error;
     responseCache.unshift(normalizeResponse(data)); updateSessionCount(responseCache.length);
     document.getElementById('step-scenario').classList.add('hidden'); document.getElementById('step-success').classList.remove('hidden');
@@ -862,7 +862,7 @@ function resetExperiment() {
 async function fetchAllResponses() {
   ensureSupabase(); const rows = []; const pageSize = 1000; let from = 0;
   while (true) {
-    const { data, error } = await supabase.from('experiment_responses').select('*').order('created_at', { ascending: false }).range(from, from + pageSize - 1);
+    const { data, error } = await prismSupabase.from('experiment_responses').select('*').order('created_at', { ascending: false }).range(from, from + pageSize - 1);
     if (error) throw error; rows.push(...data); if (data.length < pageSize) break; from += pageSize;
   }
   responseCache = rows.map(normalizeResponse); return responseCache;
@@ -1111,7 +1111,7 @@ async function handleCSVImport(event) {
     });
     if (!imported.length) throw new Error('The CSV has no response rows.');
     for (let i=0; i<imported.length; i+=500) {
-      const { error } = await supabase.from('experiment_responses').insert(imported.slice(i, i+500));
+      const { error } = await prismSupabase.from('experiment_responses').insert(imported.slice(i, i+500));
       if (error) throw error;
     }
     await renderDashboard(); alert(`Imported ${imported.length} responses. Total: ${responseCache.length}`);
@@ -1123,7 +1123,7 @@ async function clearAllData() {
     const data = await fetchAllResponses();
     if (!data.length) { alert('There are no responses to delete.'); return; }
     if (confirm('Are you sure? This will delete all recorded responses. This cannot be undone.') && confirm('Really delete all ' + data.length + ' responses?')) {
-      ensureSupabase(); const { error } = await supabase.from('experiment_responses').delete().not('id','is',null);
+      ensureSupabase(); const { error } = await prismSupabase.from('experiment_responses').delete().not('id','is',null);
       if (error) throw error; await renderDashboard();
     }
   } catch (err) { showDataError(err); }
